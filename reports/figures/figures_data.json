@@ -1,0 +1,110 @@
+{
+  "validation_map": {
+    "YOLO11n, optimizer=auto (18 эпох)": {
+      "epochs": 18,
+      "best_epoch": 3,
+      "best_map50_95": 0.3562
+    },
+    "YOLO11n, AdamW, lr0=0.00025 (31 эпоха)": {
+      "epochs": 31,
+      "best_epoch": 16,
+      "best_map50_95": 0.34975
+    },
+    "YOLO11s, optimizer=auto (22 эпохи)": {
+      "epochs": 22,
+      "best_epoch": 7,
+      "best_map50_95": 0.39538
+    }
+  },
+  "counting_sensitivity": {
+    "rules": [
+      "gap=0, d=0.05",
+      "gap=1, d=0.05",
+      "gap=2, d=0.06",
+      "gap=2, d=0.08"
+    ],
+    "series": {
+      "Ручные отметки": [
+        0.6905829596412556,
+        0.7354260089686098,
+        0.7847533632286996,
+        0.8295964125560539
+      ],
+      "Автоматический подсчёт, CPU": [
+        0.4261168384879725,
+        0.5017182130584192,
+        0.563573883161512,
+        0.584192439862543
+      ],
+      "Автоматический подсчёт, GPU": [
+        0.4093959731543624,
+        0.4899328859060402,
+        0.5570469798657718,
+        0.5704697986577181
+      ]
+    }
+  },
+  "samples": [
+    {
+      "id": "0008_1920_5",
+      "split": "test",
+      "image": "datasets/datasets/nhichu/dataset-sortwaste/versions/1/export_sortwaste/test/images/0008_1920_5.png",
+      "label": "datasets/datasets/nhichu/dataset-sortwaste/versions/1/export_sortwaste/test/labels/0008_1920_5.txt",
+      "objects": 6,
+      "classes": [
+        "MixedSoftPlastic",
+        "ECAL",
+        "PET",
+        "HDPE"
+      ]
+    },
+    {
+      "id": "0019_2235_5",
+      "split": "test",
+      "image": "datasets/datasets/nhichu/dataset-sortwaste/versions/1/export_sortwaste/test/images/0019_2235_5.png",
+      "label": "datasets/datasets/nhichu/dataset-sortwaste/versions/1/export_sortwaste/test/labels/0019_2235_5.txt",
+      "objects": 5,
+      "classes": [
+        "ECAL",
+        "PET",
+        "MixedSoftPlastic"
+      ]
+    },
+    {
+      "id": "0008_2597_5",
+      "split": "test",
+      "image": "datasets/datasets/nhichu/dataset-sortwaste/versions/1/export_sortwaste/test/images/0008_2597_5.png",
+      "label": "datasets/datasets/nhichu/dataset-sortwaste/versions/1/export_sortwaste/test/labels/0008_2597_5.txt",
+      "objects": 28,
+      "classes": [
+        "HDPE",
+        "MixedRigidPlastic",
+        "MixedSoftPlastic",
+        "ECAL",
+        "PET",
+        "Metal",
+        "PETOil"
+      ]
+    },
+    {
+      "id": "0019_2305_5",
+      "split": "test",
+      "image": "datasets/datasets/nhichu/dataset-sortwaste/versions/1/export_sortwaste/test/images/0019_2305_5.png",
+      "label": "datasets/datasets/nhichu/dataset-sortwaste/versions/1/export_sortwaste/test/labels/0019_2305_5.txt",
+      "objects": 28,
+      "classes": [
+        "PET",
+        "ECAL",
+        "HDPE",
+        "MixedSoftPlastic",
+        "PETOil",
+        "MixedRigidPlastic"
+      ]
+    }
+  ],
+  "test_pr_curve": {
+    "source": "reports/final_test_yolo11s/BoxPR_curve.png",
+    "output": "reports/figures/test_pr_curve_yolo11s.png",
+    "note": "Официальный вывод Ultralytics val на test split (776 изображений), без изменений"
+  }
+}

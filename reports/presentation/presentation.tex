@@ -1,0 +1,361 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+
+\usetheme{Madrid}
+\usecolortheme{default}
+\usefonttheme{professionalfonts}
+\usepackage[english,russian]{babel}
+\usepackage{fontspec}
+\setmainfont{Noto Serif}
+\setsansfont{Noto Sans}
+\setmonofont{Noto Sans Mono}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\definecolor{accent}{RGB}{32,94,142}
+\definecolor{titlebox}{RGB}{32,94,142}
+\setbeamercolor{structure}{fg=accent}
+\setbeamercolor{frametitle}{fg=white,bg=accent}
+\setbeamercolor{title}{fg=white,bg=accent}
+\setbeamercolor{subtitle}{fg=white,bg=accent}
+\setbeamercolor{author}{fg=black}
+\setbeamercolor{date}{fg=black}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{itemize item}{\color{accent}$\blacktriangleright$}
+
+\title[SortWaste]{Разработка системы автоматического подсчёта и сортировки изделий на конвейере}
+\subtitle{Курсовая работа}
+\author{Чудаев Н.Н. \\ группа С23-501}
+\date{2026}
+
+\begin{document}
+
+\begin{frame}
+  \titlepage
+\end{frame}
+
+\begin{frame}{Цель и задачи}
+  \begin{block}{Цель}
+    Разработать прототип системы, который обнаруживает изделия на конвейере,
+    определяет их класс и подсчитывает пересечения контрольной линии.
+  \end{block}
+  \begin{itemize}
+    \item Подготовить и проанализировать набор данных SortWaste.
+    \item Обучить детектор YOLO11s для восьми классов вторсырья.
+    \item Реализовать сопровождение объектов и подсчёт событий.
+    \item Подготовить интерфейс запуска и проверить прототип тестами.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Архитектура системы}
+  \centering
+  \scriptsize
+  \begin{tikzpicture}[
+    node distance=7mm and 9mm,
+    box/.style={draw, rounded corners=2pt, align=center, minimum width=23mm,
+                minimum height=11mm, fill=blue!5},
+    data/.style={draw, rounded corners=2pt, align=center, minimum width=23mm,
+                 minimum height=10mm, fill=green!7},
+    arr/.style={-{Latex[length=2mm]}, thick}
+  ]
+    \node[data] (video) {Видео\\ 195 кадров, 5 FPS};
+    \node[box, right=of video] (det) {Детектор\\ YOLO11s};
+    \node[box, right=of det] (track) {Трекер\\ ByteTrack};
+    \node[box, below=of track] (count) {Счётчик\\ LineCounter};
+    \node[box, left=of count] (class) {Класс трека\\ голосование};
+    \node[data, left=of class] (events) {Журнал\\ events.csv};
+    \node[data, below=of count] (report) {Отчёт\\ summary.json, MP4};
+    \node[box, left=of report] (gui) {GUI / CLI\\ запуск};
+
+    \draw[arr] (video) -- (det);
+    \draw[arr] (det) -- node[above, font=\tiny] {рамки} (track);
+    \draw[arr] (track) -- node[right, font=\tiny] {треки} (count);
+    \draw[arr] (count) -- (class);
+    \draw[arr] (class) -- (events);
+    \draw[arr] (count) -- (report);
+    \draw[arr, dashed] (events) -- (report);
+    \draw[arr] (gui) -- (report);
+  \end{tikzpicture}
+
+  \vspace{0.25cm}
+  \raggedright
+  \small
+  \begin{itemize}
+    \item \textbf{Детектор} возвращает рамки, классы и уверенности объектов.
+    \item \textbf{Трекер} связывает обнаружения между кадрами, присваивает
+      \texttt{track\_id}.
+    \item \textbf{Счётчик} хранит состояние треков и фиксирует однократное
+      пересечение линии.
+    \item \textbf{Отчёт} объединяет журнал событий, сводку по классам и
+      размеченное видео.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Интеграция в линию (предлагаемая, не реализована)}
+  \small
+  \begin{columns}
+    \begin{column}{0.50\textwidth}
+      \textbf{Предлагаемая схема:}
+      \begin{enumerate}
+        \item Камера над конвейером передаёт поток RTSP.
+        \item Сервер с прототипом обрабатывает кадры и формирует события.
+        \item События по сети передаются в контроллер линии (PLC).
+        \item Контроллер управляет сбрасывателями по классу изделия.
+        \item Журнал событий поступает в учётную систему.
+      \end{enumerate}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \begin{block}{Статус}
+        В прототипе реализованы только обработка видеофайла и выгрузка
+        отчётов; сетевой обмен, управление PLC и сбрасывателями
+        \textbf{не реализованы}.
+      \end{block}
+      \begin{itemize}
+        \item Нет драйвера камеры и RTSP-приёма.
+        \item Нет протокола обмена с PLC.
+        \item Нет привязки события к физической позиции изделия.
+        \item Нет задержек и синхронизации с линией.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Набор данных SortWaste}
+  \begin{columns}
+    \begin{column}{0.50\textwidth}
+      \begin{itemize}
+        \item Восемь классов: PET, HDPE, MixedSoftPlastic, ECAL, Metal,
+          Cardboard, MixedRigidPlastic, PETOil.
+        \item Разбиение авторов: train, validation, test.
+        \item Сильный дисбаланс классов: около 21$\times$.
+        \item Плотные сцены: перекрытия, деформация, загрязнение.
+      \end{itemize}
+      \vspace{0.15cm}
+      \scriptsize
+      \begin{tabular}{lrr}
+        \toprule
+        Split & Изображений & Объектов \\
+        \midrule
+        Train & 3\,705 & 61\,842 \\
+        Val & 780 & 13\,065 \\
+        Test & 776 & 12\,618 \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \centering
+      \includegraphics[width=\textwidth,height=0.68\textheight,keepaspectratio]{train_example.jpg}
+      \par\vspace{0.05cm}
+      {\scriptsize Пример кадров train с авторской разметкой}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Алгоритм работы прототипа}
+  \begin{enumerate}
+    \item Детектор YOLO11s находит изделия и определяет класс.
+    \item ByteTrack связывает обнаружения между кадрами.
+    \item Класс изделия выбирается голосованием по наблюдениям трека.
+    \item Счётчик фиксирует пересечение линии $x=0{,}5$ справа налево.
+    \item Результат сохраняется в журнал событий, сводку и видео.
+  \end{enumerate}
+\end{frame}
+
+\begin{frame}{Программные средства и обоснование выбора}
+  \scriptsize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{llp{0.43\textwidth}}
+    \toprule
+    Компонент & Средство & Обоснование \\
+    \midrule
+    Язык & Python 3.12 & единая среда для обучения, видео и GUI \\
+    Детекция & PyTorch 2.11 & обучение и инференс YOLO на CUDA \\
+    Детекция & Ultralytics 8.4 & готовые YOLO11s и ByteTrack, экспорт метрик \\
+    Видео & OpenCV 5.1 & чтение кадров, запись MP4 и разметка \\
+    GUI & PySide6 & кроссплатформенный настольный интерфейс \\
+    Числа & NumPy 2.5 & расчёты координат и метрик \\
+    Тесты & unittest & проверка правил подсчёта без зависимостей \\
+    \bottomrule
+  \end{tabular}
+  \vspace{0.3cm}
+  \begin{itemize}
+    \item YOLO11s выбрана после сравнения с YOLO11n по mAP на validation.
+    \item ByteTrack выбран из-за устойчивости к коротким пропускам и
+      перекрытиям.
+    \item Обучение и оценка выполнены на RTX 3070 (7,66 GiB), batch 4.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Обучение модели: условия}
+  \begin{columns}
+    \begin{column}{0.54\textwidth}
+      \includegraphics[width=0.95\textwidth,height=0.68\textheight,keepaspectratio]{training_curves.png}
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \begin{itemize}
+        \item YOLO11s (веса COCO), вход 640 px, batch 4.
+        \item Train 3\,705 изображений, контроль на validation.
+        \item Seed 42, AMP, Early Stopping patience 15.
+        \item Запрошено 50 эпох; остановка на 22-й.
+        \item Лучший checkpoint — 7-я эпоха: mAP@0.5 0,520,
+          mAP@0.5:0.95 0,396.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Эксперимент: сравнение обученных моделей}
+  \centering
+  \scriptsize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{lrrrrr}
+    \toprule
+    Запуск & Эпох & Optimizer & mAP@0.5 & mAP@0.5:0.95 & Лучш. эпоха \\
+    \midrule
+    YOLO11s, основной & 22 & auto & 0,520 & 0,396 & 7 \\
+    YOLO11n, auto, best.pt & 18 & auto & 0,471 & 0,356 & 3 \\
+    YOLO11n, AdamW & 31 & AdamW, lr 0,00025 & 0,464 & 0,350 & 16 \\
+    YOLO11n, пилот & 1 & auto & 0,319 & 0,2295 & 1 \\
+    \bottomrule
+  \end{tabular}\par
+  \vspace{0.3cm}
+  \raggedright
+  \begin{itemize}
+    \item Условия: SortWaste validation (780 изображений, 13\,065 объектов),
+      вход 640 px, batch 4, один seed 42.
+    \item Метрики YOLO11n пересчитаны повторной валидацией \texttt{best.pt};
+      в раннем логе было 0,478/0,356.
+    \item Снижение learning rate у YOLO11n прироста не дало.
+    \item Пилот — одна эпоха, только проверка конвейера обучения.
+    \item Лучший результат — YOLO11s; тест считался только для неё.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Эксперимент: обнаружение на тестовой выборке}
+  \begin{columns}
+    \begin{column}{0.48\textwidth}
+      \centering
+      \small
+      \begin{tabular}{lr}
+        \toprule
+        Метрика & Значение \\
+        \midrule
+        Precision & 0,506 \\
+        Recall & 0,517 \\
+        mAP@0.5 & 0,513 \\
+        mAP@0.5:0.95 & 0,387 \\
+        \bottomrule
+      \end{tabular}\par
+      \vspace{0.2cm}
+      \raggedright
+      \scriptsize
+      \textbf{Условия:} YOLO11s, тест 776 изображений и 12\,618 объектов,
+      вход 640 px, batch 4, conf 0,001, \texttt{max\_det=300}.
+      \par\vspace{0.1cm}
+      \begin{itemize}
+        \item Лучшие классы: PET, PETOil, ECAL.
+        \item Слабые классы: Cardboard и Metal.
+        \item Инференс: около 2,7 мс на изображение.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \centering
+      \includegraphics[width=\textwidth,height=0.70\textheight,keepaspectratio]{prediction_example.jpg}
+      \par\vspace{0.05cm}
+      {\scriptsize Пример предсказаний детектора}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Эксперимент: подсчёт на видео}
+  \centering
+  \scriptsize
+  \begin{tabular}{lrrrr}
+    \toprule
+    Источник & Событий & Precision & Recall & F1 \\
+    \midrule
+    Ручная разметка & 251 & 0,697 & 0,897 & 0,785 \\
+    Автоматический счётчик (CPU) & 96 & 0,854 & 0,421 & 0,564 \\
+    Автоматический счётчик (GPU) & 103 & 0,806 & 0,426 & 0,557 \\
+    \bottomrule
+  \end{tabular}\par
+  \vspace{0.25cm}
+  \raggedright
+  \small
+  \textbf{Условия:} ролик 195 кадров, 5 FPS; YOLO11s, ByteTrack под 5 FPS;
+  линия $x=0{,}5$, направление справа налево, допуск 0,02, conf 0,15;
+  эталон 195 пересечений по авторским рамкам.
+  \begin{itemize}
+    \item Сопоставление с эталоном: допуск 2 кадра и 0,06 координат.
+    \item Ручная разметка даёт больше ложных отметок, автоматика —
+      пропусков.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Демонстрация работы}
+  \centering
+  \includegraphics[width=0.92\textwidth,height=0.72\textheight,keepaspectratio]{detection_demo_poster.jpg}
+\end{frame}
+
+\begin{frame}{Ограничения}
+  \begin{itemize}
+    \item Низкий recall автоматического счётчика: 0,421.
+    \item Cardboard и Metal распознаются хуже остальных классов.
+    \item Результат подсчёта зависит от качества трекинга и выбранной линии.
+    \item Эталон подсчёта эвристический; нужна независимая ручная разметка.
+    \item Интеграция с камерой и PLC не реализована.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Выводы}
+  \begin{enumerate}
+    \item Разработан прототип подсчёта изделий на конвейере.
+    \item На тесте mAP@0.5 = 0,513, mAP@0.5:0.95 = 0,387.
+    \item Реализованы YOLO11s, ByteTrack, подсчёт по линии и интерфейс.
+    \item Автоматический счётчик точен (precision 0,854), но пропускает
+      изделия (recall 0,421).
+    \item Для применения нужно повысить полноту обнаружения, качество редких
+      классов и выполнить интеграцию с линией.
+  \end{enumerate}
+\end{frame}
+
+\begin{frame}{Ответы на возможные вопросы (1/2)}
+  \small
+  \begin{itemize}
+    \item \textbf{Почему выбрана YOLO11s?}
+      Она показала лучший mAP@0.5 на validation — 0,520; у YOLO11n
+      повторная валидация \texttt{best.pt} дала 0,471, у варианта AdamW —
+      0,464.
+    \item \textbf{Почему обучение остановилось на 22-й эпохе?}
+      Сработал Early Stopping с patience 15; лучший checkpoint сохранён
+      на 7-й эпохе.
+    \item \textbf{Почему низкий recall счётчика?}
+      Часть изделий пропускается детектором или теряется при трекинге;
+      трек может оборваться до пересечения линии.
+    \item \textbf{Почему эталон — 195 событий?}
+      Это пересечения, восстановленные по авторским рамкам; при изменении
+      порога связывания получается 191–207 событий.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Ответы на возможные вопросы (2/2)}
+  \small
+  \begin{itemize}
+    \item \textbf{Почему Cardboard и Metal хуже?}
+      У этих классов меньше примеров и сложные визуальные признаки:
+      деформация, перекрытие и загрязнение.
+    \item \textbf{Как исключается двойной подсчёт?}
+      ByteTrack присваивает track ID; класс выбирается голосованием,
+      а один идентификатор учитывается один раз.
+    \item \textbf{Можно ли запустить без GPU?}
+      Инференс и GUI работают на CPU; GPU ускоряет обработку,
+      обучение выполнялось на CUDA.
+    \item \textbf{Что улучшать дальше?}
+      Полноту обнаружения, устойчивость трекинга, качество редких классов,
+      независимую ручную разметку и интеграцию с PLC.
+  \end{itemize}
+\end{frame}
+
+\end{document}

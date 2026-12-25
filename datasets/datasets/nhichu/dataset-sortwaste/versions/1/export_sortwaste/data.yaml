@@ -1,0 +1,6 @@
+path: .
+train: train/images
+val: val/images
+test: test/images
+nc: 8
+names: ["PET", "HDPE", "MixedSoftPlastic", "ECAL", "Metal", "Cardboard", "MixedRigidPlastic", "PETOil"]
