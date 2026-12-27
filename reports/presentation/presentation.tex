@@ -52,29 +52,31 @@
 \begin{frame}{Похожие проекты и место работы}
   \scriptsize
   \setlength{\tabcolsep}{3pt}
-  \begin{tabular}{p{0.25\textwidth}p{0.30\textwidth}p{0.40\textwidth}}
+  \begin{tabular}{p{0.24\textwidth}p{0.31\textwidth}p{0.39\textwidth}}
     \toprule
     Проект & Что делает & Отличие / ограничение \\
     \midrule
-    TOMRA, ZenRobotics, Max-AI & промышленная сортировка: датчики/ИИ + механизмы & закрытые системы; полный цикл с оборудованием \\
-    ConveyorVision-Bag-Counter & YOLOv8 + ByteTrack, подсчёт мешков у линии & открытый код; один тип объекта, свой набор \\
-    Box Counter & YOLOv11 + ByteTrack, подсчёт коробок & открытый код; нет классов вторсырья \\
-    YOLOv8 Conveyor Product Counter & YOLOv8n + ByteTrack, многоклассовый подсчёт, CSV/JSON & открытый код; нет весов и метрик \\
-    SortWaste & публичный набор 8 классов вторсырья & разметка кадров без траекторий и счётчика \\
+    TOMRA, ZenRobotics, Max-AI & промышленная сортировка отходов: датчики/ИИ + механизмы & закрытые системы; полный цикл с оборудованием \\
+    ConvoWaste (2023) & конвейер, камера, 6 классов отходов, CNN & классификация кадра; сервоприводы; без трекинга \\
+    Almtireen et al. (2025) & YOLOv8 + ПЛК, 3 класса отходов на конвейере & mAP50 86\%; лабораторный макет; физсортировка есть \\
+    Wen et al. (2023) & YOLOX + DeepSORT + виртуальные линии, 5 классов пластика & успешность сортировки 90\% на 50 объектах; робот \\
+    Waste Segregation with YOLOv8 & открытый код: YOLOv8s + лента + Arduino, 3 класса & 182 изображения; тест mAP50 0,48; нет кода Arduino \\
+    WaRP (2024) & набор 28 классов вторсырья с промлинии & 2\,452/522 кадра; без траекторий и счётчика \\
     \bottomrule
   \end{tabular}
 
-  \vspace{0.15cm}
+  \vspace{0.1cm}
   \raggedright
   \begin{block}{Место работы}
-    \textbf{Наша работа:} открытый прототип для 8 классов вторсырья ---
+    \textbf{Наша работа:} открытый прототип для 8 классов SortWaste ---
     YOLO11s + ByteTrack + подсчёт пересечений + CSV/JSON; физическая
     сортировка не реализована.
   \end{block}
+  \vspace{-0.2cm}
   \begin{itemize}
-    \item Прямое сравнение метрик некорректно: разные данные и протоколы.
+    \item Прямое сравнение метрик некорректно: разные классы, данные и протоколы.
   \end{itemize}
-  {\tiny Источники: сайты TOMRA, Terex, Max-AI; GitHub-проекты из таблицы.}
+  {\tiny Источники: сайты TOMRA, Terex, Max-AI; статьи ConvoWaste, Applied Sciences 2023/2025; WaRP dataset; GitHub-проект в таблице.}
 \end{frame}
 
 \begin{frame}{Архитектура системы}
