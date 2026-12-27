@@ -49,6 +49,34 @@
   \end{itemize}
 \end{frame}
 
+\begin{frame}{Похожие проекты и место работы}
+  \scriptsize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{p{0.25\textwidth}p{0.30\textwidth}p{0.40\textwidth}}
+    \toprule
+    Проект & Что делает & Отличие / ограничение \\
+    \midrule
+    TOMRA, ZenRobotics, Max-AI & промышленная сортировка: датчики/ИИ + механизмы & закрытые системы; полный цикл с оборудованием \\
+    ConveyorVision-Bag-Counter & YOLOv8 + ByteTrack, подсчёт мешков у линии & открытый код; один тип объекта, свой набор \\
+    Box Counter & YOLOv11 + ByteTrack, подсчёт коробок & открытый код; нет классов вторсырья \\
+    YOLOv8 Conveyor Product Counter & YOLOv8n + ByteTrack, многоклассовый подсчёт, CSV/JSON & открытый код; нет весов и метрик \\
+    SortWaste & публичный набор 8 классов вторсырья & разметка кадров без траекторий и счётчика \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{0.15cm}
+  \raggedright
+  \begin{block}{Место работы}
+    \textbf{Наша работа:} открытый прототип для 8 классов вторсырья ---
+    YOLO11s + ByteTrack + подсчёт пересечений + CSV/JSON; физическая
+    сортировка не реализована.
+  \end{block}
+  \begin{itemize}
+    \item Прямое сравнение метрик некорректно: разные данные и протоколы.
+  \end{itemize}
+  {\tiny Источники: сайты TOMRA, Terex, Max-AI; GitHub-проекты из таблицы.}
+\end{frame}
+
 \begin{frame}{Архитектура системы}
   \centering
   \scriptsize
